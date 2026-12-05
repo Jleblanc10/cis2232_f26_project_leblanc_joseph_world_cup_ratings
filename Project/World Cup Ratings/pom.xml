@@ -19,7 +19,7 @@
     <groupId>ca.hccis.squash</groupId>
     <artifactId>world-cup-ratings</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>squash_skills_w26</name>
+    <name>world_cup_ratings</name>
     <description>Squash Skills Application</description>
     <packaging>jar</packaging>
 

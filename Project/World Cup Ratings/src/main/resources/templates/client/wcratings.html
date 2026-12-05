@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>World Cup Ratings - REST Client</title>
+
+  <style>
+
+    body {
+      background-color: black;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .main-container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 25px;
+      background-color: white;
+      border-radius: 8px;
+    }
+
+    h1 {
+      color: #228B22;
+      text-align: center;
+    }
+
+    h2 {
+      color: #228B22;
+    }
+
+    .description {
+      text-align: center;
+      color: #555;
+    }
+
+    .request-container {
+      background-color: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+
+    .request-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 15px 0;
+    }
+
+    input {
+      padding: 10px;
+      border: 1px solid #aaa;
+      border-radius: 4px;
+    }
+
+    button {
+      background-color: #228B22;
+      color: #ffed98;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #196619;
+    }
+
+    .success-message {
+      color: #228B22;
+      font-weight: bold;
+      padding: 10px;
+    }
+
+    .error-message {
+      color: #b22222;
+      font-weight: bold;
+      padding: 10px;
+    }
+
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+
+    th {
+      background-color: #228B22;
+      color: #ffed98;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: center;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f2f2f2;
+    }
+
+    pre {
+      background-color: #202020;
+      color: #ffed98;
+      padding: 20px;
+      border-radius: 5px;
+      overflow-x: auto;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .endpoint {
+      font-family: monospace;
+      overflow-wrap: anywhere;
+      color: #555;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="main-container">
+
+  <!-- World Cup Ratings navigation bar -->
+  <div th:replace="~{fragments/wcNavHeader :: navbar}"></div>
+
+  <h1>World Cup Ratings REST Client</h1>
+
+  <p class="description">
+    Retrieve player effectiveness ratings using the REST API.
+  </p>
+
+  <!-- REST API request controls -->
+  <div class="request-container">
+
+    <h2>REST API Requests</h2>
+
+    <!-- Display the REST service endpoint -->
+    <p class="endpoint">
+      http://localhost:8080/api/WCRatingsService/v1/players
+    </p>
+
+    <!-- Retrieve all player records -->
+    <form th:action="@{/client/wcratings/all}" method="get">
+
+      <div class="request-row">
+
+        <button type="submit">
+          GET All Players
+        </button>
+
+      </div>
+
+    </form>
+
+    <!-- Retrieve an individual player record -->
+    <form th:action="@{/client/wcratings/player}" method="get">
+
+      <div class="request-row">
+
+        <label for="id">Player ID:</label>
+
+        <input type="number"
+               id="id"
+               name="id"
+               min="1"
+               placeholder="Enter player ID"
+               required>
+
+        <button type="submit">
+          GET Player by ID
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+  <!-- Display successful request messages -->
+  <p class="success-message"
+     th:if="${successMessage != null}"
+     th:text="${successMessage}">
+  </p>
+
+  <!-- Display unsuccessful request messages -->
+  <p class="error-message"
+     th:if="${errorMessage != null}"
+     th:text="${errorMessage}">
+  </p>
+
+  <!-- Display player records returned by the REST API -->
+  <div th:if="${players != null}">
+
+    <h2>Player Records</h2>
+
+    <div class="table-container">
+
+      <table>
+
+        <thead>
+
+        <tr>
+          <th>ID</th>
+          <th>Assessment Date</th>
+          <th>Player Name</th>
+          <th>Country</th>
+          <th>Position</th>
+          <th>Minutes Played</th>
+          <th>Goals</th>
+          <th>Assists</th>
+          <th>Defensive Actions</th>
+          <th>Yellow Cards</th>
+          <th>Red Cards</th>
+          <th>Effectiveness</th>
+        </tr>
+
+        </thead>
+
+        <tbody>
+
+        <tr th:each="player : ${players}">
+
+          <td th:text="${player['id']}"></td>
+
+          <td th:text="${player['assessmentDate']}"></td>
+
+          <td th:text="${player['playerName']}"></td>
+
+          <td th:text="${player['country']}"></td>
+
+          <td th:text="${player['position']}"></td>
+
+          <td th:text="${player['minutesPlayed']}"></td>
+
+          <td th:text="${player['goals']}"></td>
+
+          <td th:text="${player['assists']}"></td>
+
+          <td th:text="${player['defensiveActions']}"></td>
+
+          <td th:text="${player['yellowCards']}"></td>
+
+          <td th:text="${player['redCards']}"></td>
+
+          <td th:text="${player['playerEffectiveness']}"></td>
+
+        </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+  <!-- Display the formatted JSON returned by the REST API -->
+  <div th:if="${jsonResponse != null}">
+
+    <h2>JSON Response</h2>
+
+    <pre th:text="${jsonResponse}"></pre>
+
+  </div>
+
+</div>
+
+</body>
+
+</html>

@@ -38,3 +38,55 @@ type Mutation {
   updateAssessment(id: Int!, input: SkillsAssessmentSquashTechnicalInput!): SkillsAssessmentSquashTechnical!
   deleteAssessment(id: Int!): Boolean!
 }
+
+# ==========================================
+# World Cup Player Effectiveness Ratings
+# ==========================================
+
+# Defines the player data returned by GraphQL.
+type Player {
+  id: Int
+  assessmentDate: String
+  createdDateTime: String
+  playerName: String
+  country: String
+  position: String
+  minutesPlayed: Int
+  goals: Int
+  assists: Int
+  defensiveActions: Int
+  yellowCards: Int
+  redCards: Int
+  offensiveContribution: Float
+  defensiveContribution: Float
+  penalties: Float
+  playerEffectiveness: Float
+}
+
+# Defines the input required to add or update a player.
+# Calculated values are handled by the business object.
+input PlayerInput {
+  assessmentDate: String!
+  playerName: String!
+  country: String!
+  position: String!
+  minutesPlayed: Int!
+  goals: Int!
+  assists: Int!
+  defensiveActions: Int!
+  yellowCards: Int!
+  redCards: Int!
+}
+
+# Extends the existing queries to retrieve player ratings.
+extend type Query {
+  players: [Player!]!
+  playerById(id: Int!): Player
+}
+
+# Extends the existing mutations to add, update and delete players.
+extend type Mutation {
+  createPlayer(input: PlayerInput!): Player!
+  updatePlayer(id: Int!, input: PlayerInput!): Player
+  deletePlayer(id: Int!): Boolean!
+}

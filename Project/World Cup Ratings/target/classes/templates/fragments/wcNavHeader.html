@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+<nav th:fragment="navbar" class="wc-navigation">
+
+    <style>
+        .wc-navigation {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+            background-color: #228B22;
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }
+
+        .wc-navigation > a {
+            display: inline-block;
+            padding: 12px 20px;
+            color: #ffed98;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+            font-weight: bold;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+
+        .wc-navigation > a:hover {
+            background-color: #196619;
+            color: #ffffff;
+        }
+    </style>
+
+    <a th:href="@{/}">Home</a>
+
+    <a th:href="@{/wcratings}">Player List</a>
+
+    <a th:href="@{/wcratings/add}">Add Player</a>
+
+    <a th:href="@{/report/reportWCRatings}">Reports</a>
+
+    <a th:href="@{/client/wcratings}">REST Client</a>
+</nav>
+
+</body>
+
+</html>

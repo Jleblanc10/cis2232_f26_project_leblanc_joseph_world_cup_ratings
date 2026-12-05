@@ -1,5 +1,6 @@
 package ca.hccis.wc.bo;
 
+import ca.hccis.wc.dao.WCRatingsDAO;
 import ca.hccis.wc.entity.Player;
 import ca.hccis.wc.repositories.WCRatingsRepository;
 import org.springframework.stereotype.Service;
@@ -34,29 +35,16 @@ public class WCRatingsBO {
     }
 
     /**
-     * Returns the highest-rated players.
+     * Returns the highest-rated players now using DAO.
      */
     public List<Player> processSelectTopPlayers(int limit) {
+        WCRatingsDAO dao = new WCRatingsDAO();
 
-        List<Player> players = processSelectAll();
-
-        if (limit < 1) {
-            limit = 1;
-        } else if (limit > 50) {
-            limit = 50;
+        try {
+            return dao.selectTopPlayers(limit);
+        } finally {
+            dao.closeConnection();
         }
-
-        players.sort(
-                Comparator.comparingDouble(
-                        Player::getPlayerEffectiveness
-                ).reversed()
-        );
-
-        if (players.size() > limit) {
-            return new ArrayList<>(players.subList(0, limit));
-        }
-
-        return players;
     }
 
     /**

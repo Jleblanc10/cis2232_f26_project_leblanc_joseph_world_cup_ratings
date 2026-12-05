@@ -28,7 +28,7 @@ public class WCReportController {
     }
 
     private static final Path REPORT_DIRECTORY =
-            Path.of("reports");
+            Path.of("C:/cis2232");
 
     private static final String REPORT_FILE =
             "WorldCupPlayerEffectivenessRatings.txt";
@@ -72,8 +72,8 @@ public class WCReportController {
 
             model.addAttribute(
                     "exportMessage",
-                    "Report successfully saved to reports/"
-                            + REPORT_FILE
+                    "Report successfully saved to "
+                            + REPORT_DIRECTORY.resolve(REPORT_FILE)
             );
 
         } catch (IOException e) {
