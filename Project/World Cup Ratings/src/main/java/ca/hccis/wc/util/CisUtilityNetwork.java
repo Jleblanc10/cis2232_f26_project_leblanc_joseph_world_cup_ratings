@@ -7,68 +7,81 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Scanner;
 
-/**
- * Utility class to make a network connection
- * @author BJM
- * @since 20241104
- */
-
 public class CisUtilityNetwork {
 
-    private static final Logger logger = LoggerFactory.getLogger(CisUtilityNetwork.class);
-
+    private static final Logger logger =
+            LoggerFactory.getLogger(CisUtilityNetwork.class);
 
     /**
-     * Code from:
-     * https://medium.com/swlh/getting-json-data-from-a-restful-api-using-java-b327aafb3751
-     * @param urlString
-     * @return
-     * @since 20241104
-     * @author BJM
+     * Connect to an external API and return the JSON response.
+     *
+     * @param urlString API endpoint
+     * @return JSON response or null if the request fails
      */
     public static String connectToApi(String urlString) {
+
+        HttpURLConnection conn = null;
+
         try {
-            logger.info("Attempting to connect to: ***" + urlString+"***");
+            logger.info("Attempting to connect to: ***"
+                    + urlString + "***");
 
             URL url = new URL(urlString);
 
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn = (HttpURLConnection) url.openConnection();
+
             conn.setRequestMethod("GET");
+
+            // Request headers
+            conn.setRequestProperty("Accept", "application/json");
+            conn.setRequestProperty("User-Agent", "PostmanRuntime/7.43.0");
+
+            // Connection timeouts
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(10000);
+
             conn.connect();
 
-            //Getting the response code
+            // Get the response code
             int responsecode = conn.getResponseCode();
 
-            if (responsecode != 200) {
-                throw new RuntimeException("HttpResponseCode: " + responsecode);
-            } else {
-                String inline = "";
-                Scanner scanner = new Scanner(url.openStream());
+            logger.info("HTTP Response Code: " + responsecode);
 
-                //Write all the JSON data into a string using a scanner
-                while (scanner.hasNext()) {
+            if (responsecode != 200) {
+                throw new RuntimeException(
+                        "HttpResponseCode: " + responsecode);
+            } else {
+
+                String inline = "";
+
+                // Read from the existing connection
+                Scanner scanner = new Scanner(
+                        conn.getInputStream(), "UTF-8");
+
+                // Write the JSON data into a string
+                while (scanner.hasNextLine()) {
                     inline += scanner.nextLine();
                 }
 
-                //Close the scanner
                 scanner.close();
 
-//                //Using the JSON simple library parse the string into a json object
-//                JSONParser parse = new JSONParser();
-//                JSONObject data_obj = (JSONObject) parse.parse(inline);
-//
-//                //Get the required object from the above created object
-//                JSONObject obj = (JSONObject) data_obj.get("Global");
-
-                //Get the required data using its key
                 System.out.println(inline);
+
                 return inline;
             }
+
         } catch (Exception e) {
-            logger.error("Exception connecting to url: "+e.getMessage());
+
+            logger.error("Exception connecting to url: "
+                    + e.getMessage());
+
             return null;
+
+        } finally {
+
+            if (conn != null) {
+                conn.disconnect();
+            }
         }
-
     }
-
 }

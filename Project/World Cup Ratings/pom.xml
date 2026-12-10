@@ -129,6 +129,13 @@
             <version>2.8.9</version>
         </dependency>
 
+        <!--Apache Commons CSV -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>1.14.1</version>
+        </dependency>
+
         <!-- Spring GraphQL starter -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

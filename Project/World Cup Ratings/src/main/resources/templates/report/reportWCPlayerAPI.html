@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>World Cup 2026 Player Effectiveness Ratings</title>
+
+  <link rel="stylesheet" th:href="@{/css/styles.css}">
+
+  <style>
+
+    html {
+      background-color: #000000;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+      background-color: #000000;
+    }
+
+    .crud-page {
+      max-width: 1200px;
+      margin: auto;
+      padding: 25px;
+      background-color: #ffffff;
+      border-radius: 8px;
+    }
+
+    .crud-page h1 {
+      background-color: #228B22;
+      color: #ffed98 !important;
+      text-align: center;
+      padding: 20px;
+      margin: 0 0 25px 0;
+      border-radius: 6px;
+    }
+
+    .description {
+      text-align: center;
+      color: #444444;
+      margin-bottom: 30px;
+    }
+
+    .report-options {
+      background-color: #f5f5f5;
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+
+    .report-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 20px;
+    }
+
+    .report-field {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .report-field label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .report-field select {
+      width: 100%;
+      max-width: none;
+      padding: 10px;
+      border: 1px solid #cccccc;
+      border-radius: 4px;
+    }
+
+    .report-row button {
+      margin: 0;
+      padding: 12px 20px;
+    }
+
+    .crud-page table {
+      width: 100%;
+      display: table !important;
+      border-collapse: collapse;
+      margin: 20px 0;
+    }
+
+    .crud-page th,
+    .crud-page td {
+      padding: 12px !important;
+      border: 1px solid #cccccc;
+      text-align: center;
+    }
+
+    .crud-page th {
+      background-color: #228B22;
+      color: #ffed98 !important;
+    }
+
+    .crud-page tr:nth-child(even) {
+      background-color: #f2f2f2;
+    }
+
+    .crud-table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .error-message {
+      background-color: #fce8e8;
+      color: #b22222 !important;
+      border: 1px solid #b22222;
+      border-radius: 5px;
+      padding: 15px;
+      margin: 20px 0;
+    }
+
+    .warning-message {
+      background-color: #fff4d6;
+      color: #856404 !important;
+      border: 1px solid #e0c36c;
+      border-radius: 5px;
+      padding: 15px;
+      margin: 20px 0;
+    }
+
+    .success-message {
+      background-color: #e8f5e9;
+      color: #228B22 !important;
+      border: 1px solid #228B22;
+      border-radius: 5px;
+      padding: 15px;
+      margin: 20px 0;
+    }
+
+    .report-information {
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      margin-top: 30px;
+      overflow: hidden;
+    }
+
+    .report-information-header {
+      background-color: #228B22;
+      color: #ffed98;
+      font-weight: bold;
+      padding: 15px;
+    }
+
+    .report-information-body {
+      padding: 20px;
+      background-color: #f5f5f5;
+      line-height: 1.6;
+    }
+
+    .report-information-body a {
+      color: #228B22;
+    }
+
+    .formula {
+      background-color: #ffffff;
+      border: 1px solid #cccccc;
+      border-radius: 4px;
+      padding: 15px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .import-options {
+      background-color: #f5f5f5;
+      border: 1px solid #cccccc;
+      border-radius: 6px;
+      padding: 20px;
+      margin: 20px 0;
+    }
+
+    .import-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .import-buttons button {
+      background-color: #228B22;
+      color: #ffed98;
+      border: none;
+      border-radius: 4px;
+      padding: 12px 20px;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .import-buttons button:hover {
+      background-color: #196619;
+    }
+
+    .player-checkbox,
+    #selectAll {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      cursor: pointer;
+      accent-color: #228B22;
+    }
+
+    @media screen and (max-width: 768px) {
+
+      body {
+        margin: 10px;
+      }
+
+      .crud-page {
+        padding: 15px;
+      }
+
+      .report-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .import-buttons {
+        flex-direction: column;
+      }
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+<!-- World Cup Ratings navigation bar -->
+<div th:replace="~{fragments/wcNavHeader :: navbar}"></div>
+
+<main class="container crud-page">
+
+  <h1>
+    World Cup 2026 Player Effectiveness Ratings
+  </h1>
+
+  <p class="description">
+    Mini Effectiveness Ratings calculated using
+    external World Cup player statistics.
+  </p>
+
+  <!-- Report options -->
+  <div class="report-options">
+
+    <h2>Report Options</h2>
+
+    <form th:action="@{/report/reportWCPlayerAPI}"
+          method="get">
+
+      <div class="report-row">
+
+        <!-- Country selection -->
+        <div class="report-field">
+
+          <label for="country">
+            Country
+          </label>
+
+          <select id="country" name="country">
+
+            <option value="All"
+                    th:selected="${country == 'All'}">
+              All Countries
+            </option>
+
+            <option th:each="countryName : ${countries}"
+                    th:value="${countryName}"
+                    th:text="${countryName}"
+                    th:selected="${countryName == country}">
+            </option>
+
+          </select>
+
+        </div>
+
+        <!-- Result limit -->
+        <div class="report-field">
+
+          <label for="limit">
+            Number of Players
+          </label>
+
+          <select id="limit" name="limit">
+
+            <option th:each="amount : ${ {5, 10, 15, 25, 50} }"
+                    th:value="${amount}"
+                    th:text="${amount}"
+                    th:selected="${amount == limit}">
+            </option>
+
+          </select>
+
+        </div>
+
+        <!-- Submit button -->
+        <div>
+
+          <button type="submit">
+            Generate Report
+          </button>
+
+        </div>
+
+      </div>
+
+    </form>
+
+  </div>
+
+  <!-- Success message -->
+  <div th:if="${successMessage != null}"
+       class="success-message"
+       th:text="${successMessage}">
+  </div>
+
+  <!-- Error message -->
+  <div th:if="${errorMessage != null}"
+       class="error-message"
+       th:text="${errorMessage}">
+  </div>
+
+  <!-- No results message -->
+  <div th:if="${errorMessage == null
+                  and (players == null or #lists.isEmpty(players))}"
+       class="warning-message">
+
+    No matching player statistics were found.
+
+  </div>
+
+  <!-- Player statistics -->
+  <div th:if="${players != null
+                  and not #lists.isEmpty(players)}">
+
+    <h2>Player Effectiveness Ratings</h2>
+
+    <p>
+      Players displayed:
+      <strong th:text="${#lists.size(players)}"></strong>
+    </p>
+
+    <!-- Player import form -->
+    <form id="importForm"
+          th:action="@{/report/reportWCPlayerAPI/import}"
+          method="post"
+          onsubmit="return confirmImport(event)">
+
+      <!-- Preserve report filters -->
+      <input type="hidden"
+             name="country"
+             th:value="${country}">
+
+      <input type="hidden"
+             name="limit"
+             th:value="${limit}">
+
+      <div class="crud-table-wrapper">
+
+        <table>
+
+          <thead>
+
+          <tr>
+
+            <!-- Select all players -->
+            <th>
+              <input type="checkbox"
+                     id="selectAll"
+                     aria-label="Select all players"
+                     title="Select all players"
+                     onchange="toggleAllPlayers()">
+            </th>
+
+            <th>Rank</th>
+            <th>Player</th>
+            <th>Country</th>
+            <th>Position</th>
+            <th>Minutes</th>
+            <th>Goals</th>
+            <th>Assists</th>
+            <th>Yellow Cards</th>
+            <th>Red Cards</th>
+            <th>MER</th>
+
+          </tr>
+
+          </thead>
+
+          <tbody>
+
+          <tr th:each="player, status : ${players}">
+
+            <!-- Individual player selection -->
+            <td>
+              <input type="checkbox"
+                     class="player-checkbox"
+                     name="selectedPlayers"
+                     th:value="${player.playerName + '|' + player.country}"
+                     th:aria-label="${'Select ' + player.playerName}"
+                     onchange="updateSelectedCount()">
+            </td>
+
+            <td th:text="${status.count}"></td>
+
+            <td th:text="${player.playerName}"></td>
+
+            <td th:text="${player.country}"></td>
+
+            <td th:text="${player.position}"></td>
+
+            <td th:text="${player.minutesPlayed}"></td>
+
+            <td th:text="${player.goals}"></td>
+
+            <td th:text="${player.assists}"></td>
+
+            <td th:text="${player.yellowCards}"></td>
+
+            <td th:text="${player.redCards}"></td>
+
+            <td th:text="${#numbers.formatDecimal(
+                                      player.effectivenessRating, 1, 2)}">
+            </td>
+
+          </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- Import options -->
+      <div class="import-options">
+
+        <h2>Import Player Ratings</h2>
+
+        <p>
+          Import player statistics into the existing
+          World Cup Ratings database.
+        </p>
+
+        <p>
+          Players selected:
+          <strong id="selectedCount">0</strong>
+        </p>
+        
+
+        <div class="import-buttons">
+
+          <button type="submit"
+                  name="importType"
+                  value="selected">
+
+            Import Selected Players
+
+          </button>
+
+          <button type="submit"
+                  name="importType"
+                  value="all">
+
+            Import All Results
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </form>
+
+  </div>
+
+
+</main>
+
+<script>
+
+  // Select or deselect all displayed players
+  function toggleAllPlayers() {
+
+    const selectAll = document.getElementById("selectAll");
+
+    const checkboxes =
+            document.querySelectorAll(".player-checkbox");
+
+    checkboxes.forEach(function (checkbox) {
+      checkbox.checked = selectAll.checked;
+    });
+
+    updateSelectedCount();
+  }
+
+  // Update the number of selected players
+  function updateSelectedCount() {
+
+    const checkboxes =
+            document.querySelectorAll(".player-checkbox");
+
+    const selected =
+            document.querySelectorAll(".player-checkbox:checked");
+
+    const selectAll = document.getElementById("selectAll");
+
+    document.getElementById("selectedCount").textContent =
+            selected.length;
+
+    selectAll.checked =
+            checkboxes.length > 0
+            && selected.length === checkboxes.length;
+
+    selectAll.indeterminate =
+            selected.length > 0
+            && selected.length < checkboxes.length;
+  }
+
+  // Validate and confirm the import
+  function confirmImport(event) {
+
+    const importType = event.submitter
+            ? event.submitter.value
+            : "selected";
+
+    const selected =
+            document.querySelectorAll(".player-checkbox:checked");
+
+    const allPlayers =
+            document.querySelectorAll(".player-checkbox");
+
+    if (importType === "all") {
+
+      return confirm(
+              "Import all " + allPlayers.length
+              + " displayed players into the database?"
+      );
+    }
+
+    if (selected.length === 0) {
+
+      alert("Please select at least one player.");
+
+      return false;
+    }
+
+    return confirm(
+            "Import " + selected.length
+            + " selected player(s) into the database?"
+    );
+  }
+
+</script>
+
+</body>
+
+</html>
