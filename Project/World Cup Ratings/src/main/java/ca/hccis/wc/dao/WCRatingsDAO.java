@@ -1,8 +1,3 @@
-/**
- * RatingsDAO
- * @author LeBlanc Joseph
- * @since 2026-10-25
- */
 package ca.hccis.wc.dao;
 
 import ca.hccis.wc.entity.Player;
@@ -21,150 +16,171 @@ import java.util.ResourceBundle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Handles database access for World Cup player effectiveness ratings
+ * using JDBC.
+ * Retrieves player assessments, calculates effectiveness ratings,
+ * and provides sorted report results.
+ *
+ * @author Joseph LeBlanc
+ * Date: 2026/10/25
+ */
 public class WCRatingsDAO {
 
-    private static final Logger logger =
+    private static final Logger LOGGER =
             LoggerFactory.getLogger(WCRatingsDAO.class);
 
-    private Connection conn = null;
-
+    // Player effectiveness calculation weights
     private static final double GOALS_WEIGHT = 1.0;
     private static final double ASSISTS_WEIGHT = 0.75;
     private static final double DEFENSE_WEIGHT = 0.5;
     private static final double YELLOW_CARDS_WEIGHT = 0.5;
     private static final double RED_CARDS_WEIGHT = 2.0;
-
     private static final double MATCH_MINUTES = 90.0;
 
+    private Connection conn = null;
+
     /**
-     * Constructor.
-     * Establishes a connection to the database.
+     * Constructs the data access object and establishes a database
+     * connection using the application configuration properties.
      */
     public WCRatingsDAO() {
 
         try {
 
-            ResourceBundle rb = ResourceBundle.getBundle("application");
+            ResourceBundle rb =
+                    ResourceBundle.getBundle("application");
 
             String url = rb.getString("spring.datasource.url");
             String username = rb.getString("spring.datasource.username");
             String password = rb.getString("spring.datasource.password");
 
-            conn = DriverManager.getConnection(url, username, password);
+            conn = DriverManager.getConnection(
+                    url,
+                    username,
+                    password
+            );
 
         } catch (Exception e) {
 
-            logger.error("Error connecting to database", e);
-
+            LOGGER.error("Error connecting to database", e);
         }
     }
 
     /**
-     * Selects all player ratings.
+     * Retrieves all player assessments from the database.
      *
-     * @return ArrayList of players
+     * @return an ArrayList containing all player assessments,
+     *         or an empty list if retrieval fails
      */
     public ArrayList<Player> selectAll() {
 
         ArrayList<Player> players = new ArrayList<>();
 
         if (conn == null) {
-            logger.error("Database connection is not available.");
+            LOGGER.error("Database connection is not available.");
             return players;
         }
 
         String sql = "SELECT * FROM PlayerEffectivenessRatings";
 
-        try {
-
-            Statement statement = conn.createStatement();
-            ResultSet rs = statement.executeQuery(sql);
+        try (
+                Statement statement = conn.createStatement();
+                ResultSet rs = statement.executeQuery(sql)
+        ) {
 
             players = loadList(rs);
 
-            rs.close();
-            statement.close();
-
         } catch (SQLException e) {
 
-            logger.error("Error selecting all player ratings", e);
-
+            LOGGER.error("Error selecting all player ratings", e);
         }
 
         return players;
     }
 
     /**
-     * Selects player ratings by player name.
+     * Retrieves player assessments matching the specified player name.
+     * Uses a prepared statement to safely supply the search parameter.
      *
-     * @param playerName name of the player
-     * @return ArrayList of matching players
+     * @param playerName the name of the player to retrieve
+     * @return an ArrayList containing matching player assessments
      */
     public ArrayList<Player> selectAllByPlayerName(String playerName) {
 
         ArrayList<Player> players = new ArrayList<>();
 
         if (conn == null) {
-            logger.error("Database connection is not available.");
+            LOGGER.error("Database connection is not available.");
             return players;
         }
 
         String sql = "SELECT * FROM PlayerEffectivenessRatings "
                 + "WHERE playerName = ?";
 
-        try {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            PreparedStatement ps = conn.prepareStatement(sql);
             ps.setString(1, playerName);
 
-            ResultSet rs = ps.executeQuery();
+            try (ResultSet rs = ps.executeQuery()) {
 
-            players = loadList(rs);
-
-            rs.close();
-            ps.close();
+                players = loadList(rs);
+            }
 
         } catch (SQLException e) {
 
-            logger.error("Error selecting player ratings by name", e);
-
+            LOGGER.error("Error selecting player ratings by name", e);
         }
 
         return players;
     }
 
     /**
-     * Selects the highest-rated players.
-     * Returns ArrayList of top players.
+     * Retrieves the highest-rated player assessments.
+     * Sorts the assessments by effectiveness in descending order
+     * and restricts the requested result limit to between 1 and 50.
+     *
+     * @param limit the maximum number of players to return
+     * @return an ArrayList containing the highest-rated players
      */
     public ArrayList<Player> selectTopPlayers(int limit) {
 
         ArrayList<Player> players = selectAll();
 
+        // Validate the requested result limit
         if (limit < 1) {
             limit = 1;
         } else if (limit > 50) {
             limit = 50;
         }
 
+        // Sort by effectiveness rating, highest first
         players.sort(
                 Comparator.comparingDouble(
                         Player::getPlayerEffectiveness
                 ).reversed()
         );
 
+        // Restrict the number of returned players
         if (players.size() > limit) {
-            return new ArrayList<>(players.subList(0, limit));
+
+            return new ArrayList<>(
+                    players.subList(0, limit)
+            );
         }
 
         return players;
     }
 
     /**
-     * Loads player records from the ResultSet.
+     * Converts database records into Player entities.
      * Calculates offensive contribution, defensive contribution,
-     * penalties, and overall player effectiveness.
+     * disciplinary penalties, and overall player effectiveness
+     * normalized per 90 minutes.
      *
+     * @param rs the ResultSet containing player assessment records
+     * @return an ArrayList containing the processed player assessments
+     * @throws SQLException if an error occurs reading database records
      */
     private ArrayList<Player> loadList(ResultSet rs) throws SQLException {
 
@@ -174,22 +190,25 @@ public class WCRatingsDAO {
 
             Player player = new Player();
 
+            // Retrieve assessment information
             player.setId(rs.getInt("id"));
             player.setAssessmentDate(rs.getString("assessmentDate"));
             player.setCreatedDateTime(rs.getString("createdDateTime"));
 
+            // Retrieve player information
             player.setPlayerName(rs.getString("playerName"));
             player.setCountry(rs.getString("country"));
             player.setPosition(rs.getString("position"));
 
+            // Retrieve player statistics
             int minutesPlayed = rs.getInt("minutesPlayed");
-
             int goals = rs.getInt("goals");
             int assists = rs.getInt("assists");
             int defensiveActions = rs.getInt("defensiveActions");
             int yellowCards = rs.getInt("yellowCards");
             int redCards = rs.getInt("redCards");
 
+            // Populate player statistics
             player.setMinutesPlayed(minutesPlayed);
             player.setGoals(goals);
             player.setAssists(assists);
@@ -202,28 +221,34 @@ public class WCRatingsDAO {
             double penalties = 0;
             double playerEffectiveness = 0;
 
+            // Prevent division by zero
             if (minutesPlayed > 0) {
 
+                // Calculate offensive contribution
                 offensiveContribution =
                         ((goals * GOALS_WEIGHT)
                                 + (assists * ASSISTS_WEIGHT))
                                 / minutesPlayed * MATCH_MINUTES;
 
+                // Calculate defensive contribution
                 defensiveContribution =
                         (defensiveActions * DEFENSE_WEIGHT)
                                 / minutesPlayed * MATCH_MINUTES;
 
+                // Calculate disciplinary penalties
                 penalties =
                         ((yellowCards * YELLOW_CARDS_WEIGHT)
                                 + (redCards * RED_CARDS_WEIGHT))
                                 / minutesPlayed * MATCH_MINUTES;
 
+                // Calculate overall player effectiveness
                 playerEffectiveness =
                         offensiveContribution
                                 + defensiveContribution
                                 - penalties;
             }
 
+            // Populate calculated values
             player.setOffensiveContribution(offensiveContribution);
             player.setDefensiveContribution(defensiveContribution);
             player.setPenalties(penalties);
@@ -236,20 +261,21 @@ public class WCRatingsDAO {
     }
 
     /**
-     * Closes the database connection.
+     * Closes the database connection if it is currently open.
+     * Logs any errors encountered while closing the connection.
      */
     public void closeConnection() {
 
         try {
 
             if (conn != null && !conn.isClosed()) {
+
                 conn.close();
             }
 
         } catch (SQLException e) {
 
-            logger.error("Error closing database connection", e);
-
+            LOGGER.error("Error closing database connection", e);
         }
     }
 }

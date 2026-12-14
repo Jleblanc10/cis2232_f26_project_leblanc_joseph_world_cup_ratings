@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>World Cup Player Ratings</title>
+
     <style>
 
         body {
@@ -20,7 +21,7 @@
             margin: 0 0 25px 0;
             border-radius: 6px;
         }
-        
+
         .menu-card h2 {
             color: #228B22;
         }
@@ -30,23 +31,62 @@
             margin-bottom: 25px;
         }
 
+        /* Player search controls */
+        .search-container {
+            margin: 20px 0;
+        }
+
+        .search-container label {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+
+        #playerSearch {
+            width: 300px;
+            max-width: 100%;
+            padding: 10px;
+            border: 1px solid #cccccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
 
     </style>
+
     <link rel="stylesheet" th:href="@{/css/styles.css}">
 </head>
 
 <body>
+
 <nav th:replace="~{fragments/wcNavHeader :: navbar}"></nav>
+
 <div class="container crud-page">
 
     <h1>World Cup Player Effectiveness Ratings</h1>
 
     <p>
-        <a th:href="@{/wcratings/add}" class="button">Add Player Rating</a>
+        <a th:href="@{/wcratings/add}" class="button">
+            Add Player Rating
+        </a>
     </p>
 
+    <!-- Search player ratings by name or country -->
+    <div class="search-container">
+
+        <label for="playerSearch">Search Players:</label>
+
+        <input type="search"
+               id="playerSearch"
+               placeholder="Enter player name or country"
+               oninput="searchPlayers()">
+
+    </div>
+
     <div class="crud-table-wrapper">
-        <table>
+
+        <table id="playerTable">
+
             <thead>
             <tr>
                 <th>Player</th>
@@ -64,7 +104,10 @@
             </thead>
 
             <tbody>
-            <tr th:each="player : ${players}">
+
+            <tr th:each="player : ${players}"
+                class="player-row">
+
                 <td th:text="${player.playerName}"></td>
                 <td th:text="${player.country}"></td>
                 <td th:text="${player.position}"></td>
@@ -74,28 +117,97 @@
                 <td th:text="${player.defensiveActions}"></td>
                 <td th:text="${player.yellowCards}"></td>
                 <td th:text="${player.redCards}"></td>
-                <td th:text="${#numbers.formatDecimal(player.playerEffectiveness, 1, 2)}"></td>
+
+                <td th:text="${#numbers.formatDecimal(
+                        player.playerEffectiveness, 1, 2)}">
+                </td>
 
                 <td>
-                    <a th:href="@{/wcratings/edit/{id}(id=${player.id})}">Edit</a>
+
+                    <a th:href="@{/wcratings/edit/{id}(id=${player.id})}">
+                        Edit
+                    </a>
 
                     <form th:action="@{/wcratings/delete/{id}(id=${player.id})}"
                           method="post"
                           style="display:inline;">
+
                         <button type="submit"
                                 onclick="return confirm('Are you sure you want to delete this player?')">
                             Delete
                         </button>
+
                     </form>
+
                 </td>
+
             </tr>
 
+            <!-- No records in the database -->
             <tr th:if="${#lists.isEmpty(players)}">
                 <td colspan="11">No player ratings found.</td>
             </tr>
+
+            <!-- No matching search results -->
+            <tr id="noSearchResults" style="display: none;">
+                <td colspan="11">No matching player ratings found.</td>
+            </tr>
+
             </tbody>
+
         </table>
+
     </div>
+
 </div>
+
+<script>
+
+    /**
+     * Filters the player ratings table by player name or country.
+     * Displays all player ratings when the search input is empty.
+     */
+    function searchPlayers() {
+
+        const searchValue = document.getElementById("playerSearch")
+            .value.trim().toLowerCase();
+
+        const rows = document.querySelectorAll(
+            "#playerTable .player-row"
+        );
+
+        let matchingCount = 0;
+
+        rows.forEach(function (row) {
+
+            const playerName = row.cells[0]
+                .textContent.toLowerCase();
+
+            const country = row.cells[1]
+                .textContent.toLowerCase();
+
+            // Check whether the player name or country matches
+            if (playerName.includes(searchValue)
+                || country.includes(searchValue)) {
+
+                row.style.display = "";
+                matchingCount++;
+
+            } else {
+
+                row.style.display = "none";
+
+            }
+
+        });
+
+        // Display a message when no matching records are found
+        document.getElementById("noSearchResults").style.display =
+            rows.length > 0 && matchingCount === 0 ? "" : "none";
+
+    }
+
+</script>
+
 </body>
 </html>

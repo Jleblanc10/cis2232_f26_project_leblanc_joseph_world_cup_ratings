@@ -18,7 +18,7 @@ import java.util.Map;
  * Effectiveness Ratings REST API.
  *
  * @author LeBlanc Joseph
- * @since 20261205
+ * @since 2026/12/05
  */
 @Controller
 @RequestMapping("/client/wcratings")

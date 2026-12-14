@@ -16,7 +16,7 @@ import java.util.List;
  * player ratings using HTTP requests.
  *
  * @author LeBlanc Joseph
- * @since 2026-12-04
+ * @since 2026/12/04
  */
 @RestController
 @RequestMapping("/api/WCRatingsService/v1/players")

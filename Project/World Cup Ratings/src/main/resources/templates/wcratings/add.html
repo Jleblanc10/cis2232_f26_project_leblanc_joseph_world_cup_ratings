@@ -22,6 +22,20 @@
             margin: 0 0 25px 0;
             border-radius: 6px;
         }
+        
+        .business-error {
+            background-color: #fce8e8;
+            color: #b22222;
+            border: 1px solid #b22222;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .business-error p {
+            margin: 0;
+            font-weight: bold;
+        }
 
         .menu-card h2 {
             color: #228B22;
@@ -45,6 +59,16 @@
     <form th:action="@{/wcratings/add}"
           th:object="${player}"
           method="post">
+
+
+        <div class="business-error"
+             th:if="${#fields.hasGlobalErrors()}">
+
+            <p th:each="error : ${#fields.globalErrors()}"
+               th:text="${error}">
+            </p>
+
+        </div>
 
         <div>
             <label for="assessmentDate">Assessment Date</label>

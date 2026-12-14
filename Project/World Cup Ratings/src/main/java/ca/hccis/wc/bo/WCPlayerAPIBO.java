@@ -17,6 +17,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Handles the business logic for retrieving, processing, filtering,
+ * and importing external World Cup player statistics.
+ * Date/12/ 13
+ * @author Joseph LeBlanc
+ */
 @Service
 public class WCPlayerAPIBO {
 
@@ -42,7 +48,13 @@ public class WCPlayerAPIBO {
     private final WCRatingsBO wcRatingsBO;
     private final WCRatingsRepository repository;
 
-    // Constructor
+    /**
+     * Constructs the external player statistics business object.
+     *
+     * @param wcPlayerAPI the external player data access object
+     * @param wcRatingsBO the player ratings business object
+     * @param repository the player ratings repository
+     */
     public WCPlayerAPIBO(
             WCPlayerAPI wcPlayerAPI,
             WCRatingsBO wcRatingsBO,
@@ -53,7 +65,16 @@ public class WCPlayerAPIBO {
         this.repository = repository;
     }
 
-    // Retrieve and process external player statistics
+    /**
+     * Retrieves and combines external player statistics from
+     * the JSON and CSV data sources.
+     * Calculates player effectiveness and sorts the results
+     * from highest to lowest effectiveness.
+     *
+     * @return a list of processed player statistics
+     * @throws IOException if an error occurs retrieving the data
+     * @throws InterruptedException if the API request is interrupted
+     */
     public List<WCPlayerStats> processSelectAll()
             throws IOException, InterruptedException {
 
@@ -72,6 +93,7 @@ public class WCPlayerAPIBO {
                     playerStats
             );
 
+            // Skip unmatched players and invalid playing times
             if (match == null || match.getMinutesPlayed() <= 0) {
                 continue;
             }
@@ -106,7 +128,17 @@ public class WCPlayerAPIBO {
         return results;
     }
 
-    // Retrieve filtered top players
+    /**
+     * Retrieves the highest-rated external players,
+     * optionally filtered by country.
+     * Restricts the requested result limit to between 1 and 50.
+     *
+     * @param limit the maximum number of players to return
+     * @param country the country to filter by, or All
+     * @return a list of filtered player statistics
+     * @throws IOException if an error occurs retrieving the data
+     * @throws InterruptedException if the API request is interrupted
+     */
     public List<WCPlayerStats> processSelectTopPlayers(
             int limit,
             String country
@@ -143,7 +175,16 @@ public class WCPlayerAPIBO {
         );
     }
 
-    // Import player statistics into the existing database
+    /**
+     * Imports external player statistics into the existing database.
+     * Skips duplicate assessments and players with invalid playing times.
+     * Unavailable defensive statistics are recorded as zero.
+     *
+     * @param players the external player statistics to import
+     * @return the number of successfully imported player assessments
+     * @throws IllegalArgumentException if an assessment violates
+     *         the player rating business rules
+     */
     public int processImportPlayers(List<WCPlayerStats> players) {
 
         int importedCount = 0;
@@ -182,7 +223,7 @@ public class WCPlayerAPIBO {
             player.setYellowCards(stats.getYellowCards());
             player.setRedCards(stats.getRedCards());
 
-            // Calculate effectiveness and save the assessment
+            // Validate, calculate effectiveness, and save
             wcRatingsBO.processSave(player);
 
             importedCount++;
@@ -191,7 +232,13 @@ public class WCPlayerAPIBO {
         return importedCount;
     }
 
-    // Check whether an identical assessment already exists
+    /**
+     * Determines whether an identical statistical assessment
+     * already exists in the database.
+     *
+     * @param player the external player statistics to check
+     * @return true if an identical assessment exists
+     */
     private boolean isDuplicate(WCPlayerStats player) {
 
         return repository
@@ -207,7 +254,15 @@ public class WCPlayerAPIBO {
                 );
     }
 
-    // Find a matching player
+    /**
+     * Finds a unique matching player between the external data sources.
+     * Attempts full name matching before first and last name matching.
+     * The normalized country must also match.
+     *
+     * @param scorer the player retrieved from the scorer data source
+     * @param players the available player statistics
+     * @return the matching player, or null if no unique match exists
+     */
     private WCPlayerStats findPlayer(
             WCPlayerStats scorer,
             List<WCPlayerStats> players) {
@@ -265,7 +320,14 @@ public class WCPlayerAPIBO {
         return null;
     }
 
-    // Normalize player and country names
+    /**
+     * Normalizes a player or country name by removing accents,
+     * apostrophes, unnecessary punctuation, and excess whitespace.
+     * Converts the result to lowercase for consistent comparisons.
+     *
+     * @param name the name to normalize
+     * @return the normalized name, or an empty string if null
+     */
     private String normalizeName(String name) {
 
         if (name == null) {
@@ -284,7 +346,13 @@ public class WCPlayerAPIBO {
                 .trim();
     }
 
-    // Normalize country naming differences
+    /**
+     * Normalizes country names and resolves naming differences
+     * between the external data sources.
+     *
+     * @param country the country name to normalize
+     * @return the normalized country name
+     */
     private String normalizeCountry(String country) {
 
         String normalizedCountry = normalizeName(country);
@@ -295,7 +363,13 @@ public class WCPlayerAPIBO {
         );
     }
 
-    // Remove middle names
+    /**
+     * Removes middle names from a normalized player name.
+     *
+     * @param name the normalized player name
+     * @return the player's first and last names,
+     *         or the original name if it contains two or fewer parts
+     */
     private String getFirstAndLastName(String name) {
 
         String[] names = name.split("\\s+");
@@ -307,7 +381,14 @@ public class WCPlayerAPIBO {
         return names[0] + " " + names[names.length - 1];
     }
 
-    // Calculate Mini Effectiveness Rating per 90 minutes
+    /**
+     * Calculates the Mini Effectiveness Rating per 90 minutes
+     * using the available offensive and disciplinary statistics.
+     *
+     * @param player the player statistics used in the calculation
+     * @return the calculated effectiveness rating,
+     *         or zero if playing time is invalid
+     */
     private double calculateEffectivenessInternal(WCPlayerStats player) {
 
         if (player.getMinutesPlayed() <= 0) {
@@ -323,7 +404,14 @@ public class WCPlayerAPIBO {
         return (score * 90.0) / player.getMinutesPlayed();
     }
 
+    /**
+     * Calculates the effectiveness rating for an external player.
+     *
+     * @param player the player statistics to evaluate
+     * @return the calculated Mini Effectiveness Rating
+     */
     public double calculateEffectiveness(WCPlayerStats player) {
+
         return calculateEffectivenessInternal(player);
     }
 }

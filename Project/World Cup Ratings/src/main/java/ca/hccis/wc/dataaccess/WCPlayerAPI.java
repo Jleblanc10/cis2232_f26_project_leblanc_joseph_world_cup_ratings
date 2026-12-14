@@ -1,5 +1,7 @@
 package ca.hccis.wc.dataaccess;
 
+import ca.hccis.wc.models.WCPlayerStats;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -21,10 +23,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import ca.hccis.wc.models.WCPlayerStats;
 
-// Import WCPlayerStats from the models package.
-
+/**
+ * Handles external data access for World Cup player statistics.
+ * Retrieves goal scorers from a JSON API and supplementary
+ * player and team statistics from CSV data sources.
+ * Date: 2026/12/14
+ * @author Joseph LeBlanc
+ */
 @Component
 public class WCPlayerAPI {
 
@@ -43,7 +49,11 @@ public class WCPlayerAPI {
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
 
-    // Constructor
+    /**
+     * Constructs the external data access object.
+     * Configures the HTTP client with a connection timeout
+     * and redirect handling, and initializes the JSON parser.
+     */
     public WCPlayerAPI() {
 
         httpClient = HttpClient.newBuilder()
@@ -54,10 +64,22 @@ public class WCPlayerAPI {
         objectMapper = new ObjectMapper();
     }
 
-    // Retrieve data from an external source
+    /**
+     * Retrieves data from an external source using an HTTP GET request.
+     * Applies a request timeout and verifies that the response
+     * has a successful HTTP status code of 200.
+     *
+     * @param url the URL of the external data source
+     * @param contentType the expected response content type
+     * @return the response body as a string
+     * @throws IOException if the request fails or returns
+     *                     an unexpected HTTP status code
+     * @throws InterruptedException if the request is interrupted
+     */
     private String retrieveData(String url, String contentType)
             throws IOException, InterruptedException {
 
+        // Configure the HTTP request
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
                 .timeout(Duration.ofSeconds(20))
@@ -65,12 +87,15 @@ public class WCPlayerAPI {
                 .GET()
                 .build();
 
+        // Send the request and retrieve the response
         HttpResponse<String> response = httpClient.send(
                 request,
                 HttpResponse.BodyHandlers.ofString()
         );
 
+        // Validate the HTTP response status
         if (response.statusCode() != 200) {
+
             throw new IOException(
                     "Request failed. HTTP status: "
                             + response.statusCode()
@@ -80,19 +105,31 @@ public class WCPlayerAPI {
         return response.body();
     }
 
-    // Retrieve goal scorers from the JSON API
+    /**
+     * Retrieves World Cup goal scorer statistics from the JSON API.
+     * Validates the response structure and extracts player names,
+     * countries, and goal counts.
+     *
+     * @return a list of World Cup goal scorers
+     * @throws IOException if the request fails or the JSON
+     *                     response is invalid
+     * @throws InterruptedException if the request is interrupted
+     */
     public List<WCPlayerStats> retrieveScorers()
             throws IOException, InterruptedException {
 
         List<WCPlayerStats> players = new ArrayList<>();
 
+        // Retrieve the JSON response
         String response = retrieveData(
                 SCORERS_URL,
                 "application/json"
         );
 
+        // Parse the JSON response
         JsonNode root = objectMapper.readTree(response);
 
+        // Validate the expected response structure
         if (!root.path("ok").asBoolean()
                 || !root.path("scorers").isArray()) {
 
@@ -101,6 +138,7 @@ public class WCPlayerAPI {
 
         JsonNode scorers = root.path("scorers");
 
+        // Convert JSON records into player statistics
         for (JsonNode scorer : scorers) {
 
             WCPlayerStats player = new WCPlayerStats();
@@ -123,17 +161,27 @@ public class WCPlayerAPI {
         return players;
     }
 
-    // Retrieve country names and their corresponding team IDs
+    /**
+     * Retrieves team information from the external CSV data source.
+     * Associates each team identifier with its corresponding country.
+     *
+     * @return a map containing team identifiers and country names
+     * @throws IOException if the request or CSV parsing fails
+     * @throws InterruptedException if the request is interrupted
+     * @throws NumberFormatException if a team identifier is invalid
+     */
     public Map<Integer, String> retrieveTeams()
             throws IOException, InterruptedException {
 
         Map<Integer, String> teams = new HashMap<>();
 
+        // Retrieve the team CSV data
         String response = retrieveData(
                 TEAMS_URL,
                 "text/csv"
         );
 
+        // Parse the team records
         try (CSVParser parser = createCSVParser(response)) {
 
             for (CSVRecord record : parser) {
@@ -144,6 +192,7 @@ public class WCPlayerAPI {
 
                 String country = record.get("team_name");
 
+                // Associate the team identifier with its country
                 teams.put(teamId, country);
             }
         }
@@ -151,19 +200,32 @@ public class WCPlayerAPI {
         return teams;
     }
 
-    // Retrieve supplementary player statistics
+    /**
+     * Retrieves supplementary World Cup player statistics
+     * from the external CSV data source.
+     * Associates players with their countries using team identifiers.
+     * Skips records that do not have a matching team.
+     *
+     * @return a list of supplementary player statistics
+     * @throws IOException if the request or CSV parsing fails
+     * @throws InterruptedException if the request is interrupted
+     * @throws NumberFormatException if a numeric CSV value is invalid
+     */
     public List<WCPlayerStats> retrievePlayerStats()
             throws IOException, InterruptedException {
 
         List<WCPlayerStats> players = new ArrayList<>();
 
+        // Retrieve team identifiers and country names
         Map<Integer, String> teams = retrieveTeams();
 
+        // Retrieve the player statistics CSV data
         String response = retrieveData(
                 PLAYERS_URL,
                 "text/csv"
         );
 
+        // Parse the player statistics
         try (CSVParser parser = createCSVParser(response)) {
 
             for (CSVRecord record : parser) {
@@ -174,12 +236,14 @@ public class WCPlayerAPI {
 
                 String country = teams.get(teamId);
 
+                // Skip records without a matching country
                 if (country == null) {
                     continue;
                 }
 
                 WCPlayerStats player = new WCPlayerStats();
 
+                // Populate player information
                 player.setPlayerName(
                         record.get("player_name")
                 );
@@ -190,6 +254,7 @@ public class WCPlayerAPI {
                         record.get("position")
                 );
 
+                // Populate playing statistics
                 player.setMinutesPlayed(
                         Integer.parseInt(
                                 record.get("minutes_played")
@@ -208,6 +273,7 @@ public class WCPlayerAPI {
                         )
                 );
 
+                // Populate disciplinary statistics
                 player.setYellowCards(
                         Integer.parseInt(
                                 record.get("yellow_cards")
@@ -227,7 +293,16 @@ public class WCPlayerAPI {
         return players;
     }
 
-    // Create a CSV parser using the column headers
+    /**
+     * Creates a CSV parser configured to use the first record
+     * as the column headers.
+     * Ignores empty lines and removes unnecessary whitespace
+     * from CSV values.
+     *
+     * @param response the CSV data to parse
+     * @return the configured CSV parser
+     * @throws IOException if the CSV parser cannot be created
+     */
     private CSVParser createCSVParser(String response)
             throws IOException {
 

@@ -1,4 +1,3 @@
-
 package ca.hccis.wc.controllers;
 
 import ca.hccis.wc.bo.WCRatingsBO;
@@ -18,34 +17,60 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+/**
+ * Handles requests for generating World Cup player effectiveness
+ * reports and exporting the report results to a text file.
+ * Date 2026/12/13
+ * @author Joseph LeBlanc
+ */
 @Controller
 public class WCReportController {
 
-    private final WCRatingsBO wcRatingsBO;
-
-    public WCReportController(WCRatingsBO wcRatingsBO) {
-        this.wcRatingsBO = wcRatingsBO;
-    }
-
+    // Report export location
     private static final Path REPORT_DIRECTORY =
             Path.of("C:/cis2232");
 
     private static final String REPORT_FILE =
             "WorldCupPlayerEffectivenessRatings.txt";
 
+    private final WCRatingsBO wcRatingsBO;
+
+    /**
+     * Constructs the report controller with the player ratings
+     * business object.
+     *
+     * @param wcRatingsBO the player ratings business object
+     */
+    public WCReportController(WCRatingsBO wcRatingsBO) {
+        this.wcRatingsBO = wcRatingsBO;
+    }
+
+    /**
+     * Displays the player effectiveness report form.
+     *
+     * @param model the model containing the report parameters
+     * @return the player effectiveness report page
+     */
     @GetMapping("/report/reportWCRatings")
     public String showReport(Model model) {
 
-        model.addAttribute("wcReportRatings", new WCReportRatings());
+        model.addAttribute(
+                "wcReportRatings",
+                new WCReportRatings()
+        );
 
         return "report/reportWCRatings";
     }
 
     /**
-     * Handles the report form submission by validating the requested player limit,
-     * retrieving the top players through the business object,
-     * exporting the results to a text file,
+     * Handles the report form submission by validating the requested
+     * player limit, retrieving the highest-rated players through
+     * the business object, exporting the results to a text file,
      * and returning the completed report to the Thymeleaf view.
+     *
+     * @param wcReportRatings the report parameters and results
+     * @param model the model containing the report information
+     * @return the completed player effectiveness report page
      */
     @PostMapping("/report/reportWCRatings")
     public String generateReport(
@@ -55,6 +80,7 @@ public class WCReportController {
 
         int limit = wcReportRatings.getLimit();
 
+        // Validate the requested player limit
         if (limit < 1) {
             limit = 1;
         } else if (limit > 50) {
@@ -63,11 +89,14 @@ public class WCReportController {
 
         wcReportRatings.setLimit(limit);
 
+        // Retrieve the highest-rated players
         wcReportRatings.setPlayers(
                 wcRatingsBO.processSelectTopPlayers(limit)
         );
 
         try {
+
+            // Export the report results
             writeReportToFile(wcReportRatings);
 
             model.addAttribute(
@@ -90,11 +119,19 @@ public class WCReportController {
     }
 
     /**
-     * Writes the generated report to a file.
+     * Writes the generated player effectiveness report to a text file.
+     * Includes the generation date and time, number of players,
+     * player names, countries, positions, and effectiveness ratings.
+     * Creates the report directory if it does not already exist.
+     *
+     * @param wcReportRatings the report containing the player results
+     * @throws IOException if the report directory or file
+     *                     cannot be created or written
      */
     private void writeReportToFile(
             WCReportRatings wcReportRatings) throws IOException {
 
+        // Create the report directory if required
         Files.createDirectories(REPORT_DIRECTORY);
 
         Path filePath = REPORT_DIRECTORY.resolve(REPORT_FILE);
@@ -107,19 +144,23 @@ public class WCReportController {
 
         StringBuilder report = new StringBuilder();
 
+        // Report title
         report.append("WORLD CUP PLAYER EFFECTIVENESS RATINGS\n");
         report.append("=======================================\n\n");
 
+        // Report generation date and time
         report.append("Report Generated: ");
         report.append(LocalDateTime.now().format(
                 DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
         ));
         report.append("\n");
 
+        // Number of players displayed
         report.append("Players Displayed: ");
         report.append(wcReportRatings.getPlayers().size());
         report.append("\n\n");
 
+        // Report column headings
         report.append(String.format(
                 "%-25s %-20s %-10s %15s%n",
                 "Player Name",
@@ -132,6 +173,7 @@ public class WCReportController {
                 "--------------------------------------------------------------------------\n"
         );
 
+        // Populate the report with player statistics
         for (Player player : wcReportRatings.getPlayers()) {
 
             report.append(String.format(
@@ -143,6 +185,7 @@ public class WCReportController {
             ));
         }
 
+        // Write the completed report to the text file
         Files.writeString(
                 filePath,
                 report.toString(),

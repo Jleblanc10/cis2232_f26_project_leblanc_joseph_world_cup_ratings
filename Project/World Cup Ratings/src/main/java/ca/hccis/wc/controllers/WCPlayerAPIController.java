@@ -14,17 +14,37 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Handles requests for displaying external World Cup player statistics
+ * and importing selected player assessments into the database.
+ * Date: 2026/12/13
+ * @author Joseph LeBlanc
+ */
 @Controller
 public class WCPlayerAPIController {
 
     private final WCPlayerAPIBO wcPlayerAPIBO;
 
-    // Constructor
+    /**
+     * Constructs the controller with the external player
+     * statistics business object.
+     *
+     * @param wcPlayerAPIBO the external player statistics business object
+     */
     public WCPlayerAPIController(WCPlayerAPIBO wcPlayerAPIBO) {
         this.wcPlayerAPIBO = wcPlayerAPIBO;
     }
 
-    // Display the World Cup API effectiveness report
+    /**
+     * Displays the World Cup API effectiveness report.
+     * Retrieves player statistics, populates the country dropdown,
+     * and filters the results according to the selected criteria.
+     *
+     * @param limit the maximum number of players to display
+     * @param country the selected country filter
+     * @param model the model containing the report information
+     * @return the World Cup API report page
+     */
     @GetMapping("/report/reportWCPlayerAPI")
     public String reportWCPlayerAPI(
             @RequestParam(defaultValue = "10") int limit,
@@ -101,7 +121,19 @@ public class WCPlayerAPIController {
         return "report/reportWCPlayerAPI";
     }
 
-    // Import API player statistics into the database
+    /**
+     * Imports selected or all displayed external player statistics
+     * into the player ratings database.
+     * Preserves the report filters and displays the import results.
+     *
+     * @param limit the maximum number of players displayed
+     * @param country the selected country filter
+     * @param importType specifies whether to import all or selected players
+     * @param selectedPlayers the identifiers of the selected players
+     * @param redirectAttributes the attributes and messages retained
+     *                           during redirection
+     * @return redirects to the World Cup API report page
+     */
     @PostMapping("/report/reportWCPlayerAPI/import")
     public String importPlayers(
             @RequestParam(defaultValue = "10") int limit,
@@ -199,6 +231,14 @@ public class WCPlayerAPIController {
                     "The API request was interrupted."
             );
 
+        } catch (IllegalArgumentException e) {
+
+            // Handle business validation errors
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Import interrupted: " + e.getMessage()
+                            + " Some players may have already been imported."
+            );
         }
 
         // Preserve the report filters
